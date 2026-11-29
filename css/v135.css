@@ -1,0 +1,116 @@
+/* BinixOvO Tab · css/v135.css —— V1.3.5 新增样式
+ * 职责：① 拖拽删除用的顶部垃圾桶（含盖子开合过渡）② 删除礼花粒子动画
+ * 加载顺序：紧跟 css/v133.css（变量已在 themes.css 声明，这里只叠加新增类名，不改既有选择器）
+ * 约束：不引用任何外部资源与图片，粒子全部由 DOM + CSS 动画实现
+ */
+
+/* =====================================================================
+ * ① 拖拽删除 · 顶部垃圾桶
+ * ---------------------------------------------------------------------
+ * 容器常驻 DOM（避免拖拽中途插入节点引发重排），默认 opacity:0 + 隐藏；
+ * pointer-events:none —— 命中判定完全由 js/v135.js 按坐标做，
+ * 因此垃圾桶浮在页面最上层也不会吃掉任何点击 / 悬浮事件。
+ * ===================================================================== */
+.drag-bin{
+  position:fixed;left:50%;top:10px;z-index:88;
+  pointer-events:none;
+  opacity:0;
+  transform:translate(-50%,-26px) scale(.92);
+  transform-origin:50% 0;
+  transition:opacity .2s var(--trans),transform .3s cubic-bezier(.34,1.4,.64,1);
+  will-change:opacity,transform;
+}
+.drag-bin.show{opacity:1;transform:translate(-50%,0) scale(1)}
+
+.drag-bin-body{
+  position:relative;
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  padding:11px 18px 9px;
+  border-radius:18px;
+  background:var(--glass-strong);
+  border:1px solid var(--line);
+  box-shadow:var(--shadow-md);
+  -webkit-backdrop-filter:blur(14px) saturate(140%);
+  backdrop-filter:blur(14px) saturate(140%);
+  transition:border-color .22s var(--trans),box-shadow .22s var(--trans),transform .22s var(--trans),background .22s var(--trans);
+}
+/* 热区状态：整卡片轻微放大 + 换成警示色边与红光，明确「松手就会删」 */
+.drag-bin.hot .drag-bin-body{
+  transform:scale(1.05);
+  border-color:rgba(255,90,95,.62);
+  box-shadow:0 12px 32px rgba(255,60,66,.24),0 0 0 3px rgba(255,90,95,.16),var(--shadow-md);
+}
+.drag-bin-label{
+  font-size:11.5px;line-height:1.2;letter-spacing:.2px;
+  color:var(--text-2);white-space:nowrap;
+  transition:color .22s var(--trans);
+}
+.drag-bin.hot .drag-bin-label{color:#ff5a5f;font-weight:600}
+
+/* 垃圾桶本体（描边风格，跟随主题文字色） */
+.bin-svg{width:40px;height:47px;display:block;overflow:visible}
+.bin-can,.bin-lid-bar,.bin-lid-top{
+  fill:rgba(126,132,148,.16);
+  stroke:var(--text-2);
+  stroke-width:2.4;
+  stroke-linejoin:round;
+  transition:stroke .22s var(--trans),fill .22s var(--trans);
+}
+.bin-ribs path{
+  fill:none;stroke:var(--text-3);stroke-width:2.2;stroke-linecap:round;
+  transition:stroke .22s var(--trans);
+}
+.drag-bin.hot .bin-can,
+.drag-bin.hot .bin-lid-bar,
+.drag-bin.hot .bin-lid-top{stroke:#ff5a5f;fill:rgba(255,90,95,.14)}
+.drag-bin.hot .bin-ribs path{stroke:rgba(255,90,95,.72)}
+
+/* 盖子：以自身包围盒底边中点为轴心抬起并左旋（fill-box 保证按图形自身定位，不受 viewBox 缩放影响） */
+.bin-lid{
+  transform-box:fill-box;
+  transform-origin:50% 100%;
+  transform:translateY(0) rotate(0deg);
+  transition:transform .26s cubic-bezier(.34,1.4,.64,1);
+}
+.drag-bin.lid-open .bin-lid{transform:translateY(-5px) rotate(-34deg)}
+
+/* =====================================================================
+ * ② 删除礼花粒子
+ * ---------------------------------------------------------------------
+ * 宿主 .fx-burst 定位在爆发点，子粒子向左上偏移自身尺寸一半再飞出，
+ * 动画结束后由 js/v135.js 在 1.5s 时整块摘除（不留节点、不留计时器）。
+ * ===================================================================== */
+.fx-burst{
+  position:fixed;left:0;top:0;width:0;height:0;
+  z-index:89;                 /* 高于垃圾桶，低于 .toast(90) */
+  pointer-events:none;
+  contain:layout style;
+}
+.fx-p{
+  position:absolute;left:0;top:0;
+  display:block;width:6px;height:6px;
+  margin:-3px 0 0 -3px;
+  border-radius:2px;
+  opacity:0;                  /* 延迟期间保持隐形：fill-mode 只取 forwards，起始帧由动画自己点亮 */
+  will-change:transform,opacity;
+  animation:fx-fly var(--dur,900ms) cubic-bezier(.16,.84,.44,1) var(--delay,0ms) forwards;
+}
+@keyframes fx-fly{
+  0%   {transform:translate3d(0,0,0) rotate(0deg) scale(.6);opacity:0;}
+  10%  {opacity:1;}
+  26%  {transform:translate3d(calc(var(--dx) * .30),calc(var(--dy) * .30),0) rotate(calc(var(--rz) * .25)) scale(1);opacity:1;}
+  66%  {transform:translate3d(calc(var(--dx) * .84),calc(var(--dy) * .84),0) rotate(calc(var(--rz) * .68)) scale(.88);opacity:.9;}
+  100% {transform:translate3d(var(--dx),var(--dy),0) rotate(var(--rz)) scale(.24);opacity:0;}
+}
+
+/* 减少动态偏好：粒子直接淡出，不做位移旋转（清理时机不变，仍由 JS 摘除节点） */
+@media (prefers-reduced-motion:reduce){
+  .drag-bin{transition:opacity .12s linear;}
+  .drag-bin-body{transition:none;}
+  .bin-lid{transition:transform .12s linear;}
+  .fx-p{animation:fx-fade 260ms linear var(--delay,0ms) forwards;}
+}
+@keyframes fx-fade{
+  0%{opacity:1}
+  100%{opacity:0}
+}

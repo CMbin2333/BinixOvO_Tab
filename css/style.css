@@ -1,0 +1,136 @@
+/* BinixOvO Tab · css/style.css —— 职责：重置、全局基础样式、页面骨架（侧栏 + 主区） ｜ 加载顺序：1 */
+
+/* ---------- reset ---------- */
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+
+/* ---------- base ---------- */
+html,body{height:100%}
+body{
+  margin:0;font-family:var(--font);background:var(--page-bg);color:var(--text);
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  transition:background-color .45s ease,color .3s ease;overflow-x:hidden;
+}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+input,select{outline:none}
+::selection{background:var(--ring)}
+.ic{width:16px;height:16px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- shell（桌面默认：左侧竖列侧栏 + 右侧主区；层级：背景 0 / 遮罩 1 / 内容 2） ---------- */
+.app{position:relative;z-index:2;display:grid;grid-template-columns:216px minmax(0,1fr);min-height:100vh}
+.sidebar{
+  position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px;
+  padding:20px 12px 14px;background:var(--glass);
+  -webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);
+  border-right:1px solid var(--line);z-index:10;
+}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 16px}
+/* ---------- 头像：逐条移植自原版 Pro style.css L32-35（42px 圆形 / 2px #D4AF37 / rgba(255,255,255,.1) 底 / hover 放大发光 / 3s 扫光） ---------- */
+.avatar{
+  width:42px;height:42px;border-radius:50%;overflow:hidden;position:relative;
+  border:2px solid #D4AF37;display:flex;justify-content:center;align-items:center;
+  background:rgba(255,255,255,.1);font-size:20px;transition:.3s;cursor:pointer;flex:0 0 auto;padding:0;
+}
+.avatar:hover{border-color:#FFD700;transform:scale(1.1);box-shadow:0 0 15px rgba(212,175,55,.6),0 0 30px rgba(255,215,0,.3)}
+.avatar:focus-visible{outline:2px solid #FFD700;outline-offset:2px}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar::after{
+  content:'';position:absolute;top:-2px;left:-120%;width:60%;height:calc(100% + 4px);
+  background:linear-gradient(90deg,transparent 0%,rgba(212,175,55,.15) 20%,rgba(255,215,0,.5) 45%,rgba(255,215,0,.7) 50%,rgba(255,215,0,.5) 55%,rgba(212,175,55,.15) 80%,transparent 100%);
+  animation:avatar-shimmer 3s ease-in-out infinite;animation-delay:1s;pointer-events:none;z-index:2;border-radius:50%;
+}
+@keyframes avatar-shimmer{0%{left:-120%}40%{left:120%}100%{left:120%}}
+.avatar .avatar-fb{display:none;position:absolute;inset:0;place-items:center;color:#fff;background:rgba(0,0,0,.42);z-index:1}
+.avatar .avatar-fb .ic{width:22px;height:22px;stroke-width:1.6}
+.avatar.broken img{display:none}
+.avatar.broken .avatar-fb{display:grid}
+@media (prefers-reduced-motion:reduce){.avatar::after{animation:none;opacity:0}}
+.brand-txt{display:flex;flex-direction:column;line-height:1.18;min-width:0;flex:1 1 auto;overflow:hidden}
+.brand-txt b{font-size:13.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.brand-txt>span{font-size:9.5px;color:var(--text-2);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- SVIP 铭牌：纯 SVG 皇冠 + 方圆过渡造型 + 辉光扫过 ----------
+ * 规格（16px 高的小号铭牌）：高 16px、左右内边距 5px、圆角 4.5px（方圆过渡，不再取 999px 胶囊）、
+ * 皇冠 10.5px、文字 9.5px/700/字距 .3px、与姓名间距 4px（.name-row gap）、深色文字 #3A2A00 保证对比度 ≥4.5。*/
+.name-row{display:flex;align-items:center;gap:4px;min-width:0;max-width:100%;overflow:hidden}
+.brand-txt .name-row b{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand-txt .svip-badge{
+  position:relative;flex:0 0 auto;display:inline-flex;align-items:center;gap:3.5px;
+  height:16px;padding:0 5px;border-radius:4.5px;overflow:hidden;white-space:nowrap;
+  font-size:9.5px;font-weight:700;letter-spacing:.3px;line-height:1;text-transform:none;
+  color:#3A2A00;background:linear-gradient(135deg,#FFD700 0%,#D4AF37 100%);
+  box-shadow:0 .5px 1.5px rgba(0,0,0,.20),inset 0 .5px 0 rgba(255,255,255,.45);
+  vertical-align:middle;user-select:none;-webkit-user-select:none;cursor:default;
+}
+.brand-txt .svip-crown{width:10.5px;height:10.5px;flex:0 0 auto;display:block;fill:#3A2A00;stroke:none}
+.brand-txt .svip-tx{font-size:9.5px;font-weight:700;letter-spacing:.3px;line-height:1;color:#3A2A00;text-transform:none;white-space:nowrap}
+.brand-txt .svip-badge::after{
+  content:'';position:absolute;top:-55%;left:-130%;width:46%;height:210%;
+  background:linear-gradient(90deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.9) 50%,rgba(255,255,255,0) 100%);
+  transform:skewX(-22deg);pointer-events:none;will-change:left;
+  animation:svip-sweep 2.8s ease-in-out infinite;
+}
+@keyframes svip-sweep{0%{left:-130%}62%{left:132%}100%{left:132%}}
+@media (prefers-reduced-motion:reduce){.brand-txt .svip-badge::after{animation:none;left:-140%;opacity:0}}
+.cat-head{display:flex;align-items:center;justify-content:space-between;padding:2px 10px 6px;font-size:10.5px;
+  color:var(--text-3);letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+.cat-add{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;color:var(--text-3);transition:background .18s,color .18s}
+/* V1.2.9 分类标题行右侧操作组（导入 + 新建）：两个 .cat-add 等宽并排，间距 2px，
+   保持标题与按钮组两端对齐；不改变 .cat-add 自身规格（20×20 / 圆角 6 / 图标 13px） */
+.cat-head-ops{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+.cat-add:hover{background:var(--tile-bg);color:var(--text)}
+.cat-add .ic{width:13px;height:13px}
+.cats{flex:1;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:1px;margin:0 -4px;padding:0 4px}
+.cats::-webkit-scrollbar{width:0}
+.cat{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;font-size:13px;
+  color:var(--text-2);cursor:pointer;transition:background .18s,color .18s;position:relative;user-select:none}
+.cat:hover{background:var(--tile-bg);color:var(--text)}
+.cat.active{background:var(--tile-bg-hover);color:var(--text);font-weight:600;box-shadow:var(--shadow-sm)}
+.cat .ic{width:15px;height:15px;color:var(--text-3)}
+.cat.active .ic{color:var(--accent)}
+.cat-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-count{font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.cat-more{display:none;width:19px;height:19px;border-radius:6px;place-items:center;color:var(--text-3)}
+.cat-more .ic{width:14px;height:14px;fill:currentColor;stroke:none}
+.cat:hover .cat-more{display:grid}
+.cat:hover .cat-count{display:none}
+.cat-more:hover{background:var(--line);color:var(--text)}
+/* ---------- 「临时收纳」批次子项（V1.0.9） ----------
+ * 只在「临时收纳」这一行下面出现：父项右侧加一个展开箭头，子项以缩进气泡列出各次收纳批次。
+ * 全部样式只动新增节点，不覆盖既有 .cat / .cat-count / .cat-more 规则，保证原侧栏外观零变化。 */
+.cat-expand{display:grid;place-items:center;width:19px;height:19px;border-radius:6px;flex:0 0 auto;
+  color:var(--text-3);transition:background .18s,color .18s}
+.cat-expand .ic{width:13px;height:13px;transform:rotate(0deg);transition:transform .2s ease}
+.cat-expand:hover{background:var(--line);color:var(--text)}
+.cat.is-open .cat-expand{color:var(--text-2)}
+.cat.is-open .cat-expand .ic{transform:rotate(90deg)}
+.cat-subs{display:flex;flex-direction:column;gap:1px;position:relative;margin:0 0 3px 0;padding:1px 0;
+  animation:catSubsIn .18s ease-out both}
+.cat-subs::before{content:'';position:absolute;left:19px;top:3px;bottom:5px;width:1px;background:var(--line);border-radius:1px}
+.cat-batch{display:flex;align-items:center;gap:7px;margin-left:12px;padding:5px 10px 5px 22px;border-radius:9px;
+  font-size:12px;color:var(--text-3);cursor:pointer;user-select:none;position:relative;
+  transition:background .16s,color .16s}
+.cat-batch .cat-name{font-variant-numeric:tabular-nums;font-size:12px}
+.cat-batch .cb-dot{width:5px;height:5px;border-radius:50%;flex:0 0 auto;background:var(--text-3);
+  margin-left:-9px;transition:background .16s}
+.cat-batch:hover{background:var(--tile-bg);color:var(--text)}
+.cat-batch:hover .cb-dot{background:var(--text-2)}
+.cat-batch.active{background:var(--tile-bg-hover);color:var(--text);font-weight:600;box-shadow:var(--shadow-sm)}
+.cat-batch.active .cb-dot{background:var(--accent)}
+@keyframes catSubsIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.cat-subs{animation:none}.cat-expand .ic{transition:none}}
+/* 窄屏（≤900px）侧栏变横向胶囊条：批次子项改为同排小胶囊，展开箭头隐藏（末尾单个胶囊即可点击） */
+@media (max-width:900px){
+  .cat-expand{display:none}
+  .cat-subs{flex-direction:row;gap:5px;margin:0;padding:0;animation:none}
+  .cat-subs::before{display:none}
+  .cat-batch{margin-left:0;padding:5px 9px;font-size:11.5px;white-space:nowrap;border-radius:8px}
+  .cat-batch .cb-dot{display:none}
+}
+.side-foot{display:flex;flex-direction:column;gap:1px;padding-top:10px;margin-top:6px;border-top:1px solid var(--line)}
+.side-btn{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;font-size:12.5px;
+  color:var(--text-2);transition:background .18s,color .18s;text-align:left}
+.side-btn:hover{background:var(--tile-bg);color:var(--text)}
+.side-btn .ic{width:15px;height:15px}

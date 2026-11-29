@@ -1,0 +1,134 @@
+/* BinixOvO Tab · css/v131.css —— V1.3.1 交互视觉细化（本文件最后加载，必要时覆盖既有规则）
+ * 两处改动：
+ *   ① 左侧栏分类 / 收纳批次右键菜单（#ctx）：出现层次（菜单整体缩放淡入 + 菜单项错峰淡入 + 分隔线淡入）、
+ *      悬浮与键盘高亮的统一反馈（背景平滑过渡、图标轻微放大位移、危险项「移至回收站」强调加强）；
+ *   ② 左侧栏「设置」齿轮按钮（#sideSettings）：悬浮匀速旋转 + 按下回弹；
+ *      设置抽屉分区（.set-sec）标题图标与分区的轻量入场 + 标题图标悬浮位移。
+ * 约束：只动 transform / opacity / background-color / box-shadow，不修改任何盒模型尺寸、内边距、行高与栅格，
+ *       因此菜单定位、点击命中区域、设置面板排版规格均不受影响；
+ *       时长与曲线沿用既有体系（--trans:cubic-bezier(.25,1,.5,1)，过渡 120–500ms，与简洁模式、抽屉动效一致）；
+ *       触屏（hover:none）不启用悬浮反馈，prefers-reduced-motion:reduce 下全部动效关闭。 */
+
+/* ================= 一、分类右键菜单（#ctx） ================= */
+
+/* 1.1 出现动效
+ * 菜单本体仍走 components.css 里 .ctx 的 opacity + scale(.94→1) 过渡，transform-origin 由 tiles.js 的
+ * placeMenu() 按实际翻转方向写在元素内联样式上（翻左写 right、翻上写 bottom），所以缩放始终从锚点一侧长出，
+ * 且先定位后加 .show，不会因动画把菜单顶出视口。
+ * 这里再补一层内容层次：菜单项按序错峰淡入（每项 +12ms，超过第 8 项不再累加）、分隔线单独淡入。
+ * animation-fill-mode 用 backwards 而非 both：动画结束即回到静态样式，不残留内联/动画 transform，
+ * 避免与悬浮反馈的 transform 抢同一个属性。 */
+@keyframes ctxItIn{ from{opacity:0;transform:translateY(4px) scale(.985)} }
+@keyframes ctxSepIn{ from{opacity:0;transform:scaleX(.7)} }
+/* 菜单本体的缩放入场曲线统一到 --trans，与简洁模式、抽屉动效同一条曲线；时长保持 160ms 量级，开合不拖沓 */
+.ctx{transition:opacity .16s var(--trans),transform .16s var(--trans)}
+.ctx.show .ctx-item{animation:ctxItIn .16s var(--trans) backwards}
+.ctx.show .ctx-item:nth-child(2){animation-delay:12ms}
+.ctx.show .ctx-item:nth-child(3){animation-delay:24ms}
+.ctx.show .ctx-item:nth-child(4){animation-delay:36ms}
+.ctx.show .ctx-item:nth-child(5){animation-delay:48ms}
+.ctx.show .ctx-item:nth-child(6){animation-delay:60ms}
+.ctx.show .ctx-item:nth-child(7){animation-delay:72ms}
+.ctx.show .ctx-item:nth-child(8){animation-delay:84ms}
+.ctx.show .ctx-sep{animation:ctxSepIn .2s var(--trans) backwards;transform-origin:center;animation-delay:36ms}
+
+/* 1.2 悬浮反馈（仅指针设备）
+ * 背景高亮走 background-color 过渡；图标只做 scale + 极小幅右移，不参与菜单项布局；
+ * 危险项「移至回收站」在悬浮时同时叠加更深的红底、内描边与左侧 2px 强调条（box-shadow 绘制，不占位），
+ * 图标放大更多，红色强调比静态更明确。 */
+@media (hover:hover) and (pointer:fine){
+  .ctx-item:hover{background:var(--tile-bg-hover)}
+  .ctx-item:hover .ic:not(.ci-tick){transform:scale(1.16) translateX(1px)}
+  .ctx-item.danger:hover{
+    background:rgba(255,59,48,.16);
+    box-shadow:inset 0 0 0 1px rgba(255,59,48,.3),inset 2px 0 0 rgba(255,59,48,.75);
+  }
+  .ctx-item.danger:hover .ic:not(.ci-tick){transform:scale(1.22) translateX(1px)}
+}
+
+/* 1.3 键盘高亮（↑/↓ 移动）：与悬浮反馈完全同一套视觉，便于键盘与鼠标混用时无落差 */
+.ctx-item.is-active{background:var(--tile-bg-hover)}
+.ctx-item.is-active .ic:not(.ci-tick){transform:scale(1.16) translateX(1px)}
+.ctx-item.danger.is-active{
+  background:rgba(255,59,48,.16);
+  box-shadow:inset 0 0 0 1px rgba(255,59,48,.3),inset 2px 0 0 rgba(255,59,48,.75);
+}
+.ctx-item.danger.is-active .ic:not(.ci-tick){transform:scale(1.22) translateX(1px)}
+
+/* 置灰项不参与任何高亮（悬浮与键盘导航都跳过） */
+.ctx-item.is-disabled:hover,.ctx-item.is-disabled.is-active{background:transparent;box-shadow:none}
+.ctx-item.is-disabled:hover .ic,.ctx-item.is-disabled.is-active .ic{transform:none}
+
+/* 过渡声明放最后统一收口，覆盖 components.css 里较短的 .ctx-item 过渡；只过渡颜色与图标形变，不涉及尺寸 */
+.ctx-item{transition:background-color .16s var(--trans),color .16s var(--trans),box-shadow .16s var(--trans)}
+.ctx-item .ic{transition:transform .18s var(--trans),opacity .18s var(--trans)}
+
+/* 1.4 触屏：不保留悬浮高亮（避免 tap 后 hover 态粘滞），出现动效保留 */
+@media (hover:none){
+  .ctx-item:hover{background:transparent;box-shadow:none}
+  .ctx-item:hover .ic:not(.ci-tick){transform:none}
+  .ctx-item.danger:hover{background:rgba(255,59,48,.1)}
+}
+
+/* ================= 二、设置入口与设置抽屉 ================= */
+
+/* 2.1 左侧栏底部「设置」齿轮
+ * 悬浮：图标匀速（linear）小幅旋转 180°，指针离开后用带回弹的曲线快速复位；
+ * 按下/点击：按钮本体 scale(.93) 回弹（不用图标承担缩放，避免与旋转抢 transform 造成抖动），
+ *           松手回到 1 时走 cubic-bezier(.34,1.56,.64,1) 的过冲曲线，形成回弹手感。
+ * 只变换 transform，不改宽高与内边距，窄屏 32×32 图标态同样适用，且不产生重排。 */
+#sideSettings{transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+#sideSettings:active{transform:scale(.93)}
+#sideSettings .ic{transform-origin:50% 50%;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+@media (hover:hover) and (pointer:fine){
+  #sideSettings:hover .ic{transform:rotate(180deg);transition:transform .5s linear}
+}
+
+/* 2.2 设置抽屉打开时的分区入场
+ * 只在 overlay 加上 .show 时播放，关闭后类移除、再次打开自动重播，无需 JS 参与。
+ * 分区整体淡入并上移 6px，标题图标同步做透明度淡入（不对图标做 rotate，避免与展开态 rotate(90deg) 打架）；
+ * 前 8 个分区按 22ms 递进错峰，其余同步。动画结束即回到静态样式，sticky 标题与栅格排版不受影响。 */
+@keyframes setSecIn{ from{opacity:0;transform:translateY(6px)} }
+@keyframes setIcIn{ from{opacity:0} }
+@media (prefers-reduced-motion:no-preference){
+  .overlay.show .set-sec{animation:setSecIn .26s var(--trans) backwards}
+  .overlay.show .set-sec .set-hd-ic{animation:setIcIn .3s var(--trans) backwards}
+  .overlay.show .set-sec:nth-child(2){animation-delay:22ms}
+  .overlay.show .set-sec:nth-child(3){animation-delay:44ms}
+  .overlay.show .set-sec:nth-child(4){animation-delay:66ms}
+  .overlay.show .set-sec:nth-child(5){animation-delay:88ms}
+  .overlay.show .set-sec:nth-child(6){animation-delay:110ms}
+  .overlay.show .set-sec:nth-child(7){animation-delay:132ms}
+  .overlay.show .set-sec:nth-child(8){animation-delay:154ms}
+  .overlay.show .set-sec:nth-child(2) .set-hd-ic{animation-delay:22ms}
+  .overlay.show .set-sec:nth-child(3) .set-hd-ic{animation-delay:44ms}
+  .overlay.show .set-sec:nth-child(4) .set-hd-ic{animation-delay:66ms}
+  .overlay.show .set-sec:nth-child(5) .set-hd-ic{animation-delay:88ms}
+  .overlay.show .set-sec:nth-child(6) .set-hd-ic{animation-delay:110ms}
+  .overlay.show .set-sec:nth-child(7) .set-hd-ic{animation-delay:132ms}
+  .overlay.show .set-sec:nth-child(8) .set-hd-ic{animation-delay:154ms}
+}
+
+/* 2.3 分区标题悬浮：箭头图标轻移、展开态摘要文字提亮，均为纯视觉层，不改字号与行高。
+ * 展开态必须用四段选择器（.set-sec.open .set-hd:hover .set-hd-ic）压过 components.css 的
+ * .set-sec.open .set-hd-ic{transform:rotate(90deg)}，否则悬浮时箭头会被"转回去"。 */
+@media (hover:hover) and (pointer:fine){
+  .set-hd:hover .set-hd-ic{transform:translateX(2px)}
+  .set-sec.open .set-hd:hover .set-hd-ic{transform:rotate(90deg) translateX(2px)}
+  .set-sec.open .set-hd:hover .set-hd-sum{opacity:.85}
+}
+
+/* ================= 三、减少动效偏好：全部动效关闭 ================= */
+
+@media (prefers-reduced-motion:reduce){
+  .ctx{transition:none}
+  .ctx.show .ctx-item,.ctx.show .ctx-sep{animation:none}
+  .ctx-item,.ctx-item .ic{transition:none}
+  .ctx-item:hover .ic:not(.ci-tick),.ctx-item.is-active .ic:not(.ci-tick),
+  .ctx-item.danger:hover .ic:not(.ci-tick),.ctx-item.danger.is-active .ic:not(.ci-tick){transform:none}
+  #sideSettings,#sideSettings .ic{transition:none}
+  #sideSettings:hover .ic{transform:none}
+  #sideSettings:active{transform:none}
+  .set-hd:hover .set-hd-ic{transform:none}
+  .set-sec.open .set-hd:hover .set-hd-ic{transform:rotate(90deg)}
+}

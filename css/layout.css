@@ -1,0 +1,478 @@
+/* BinixOvO Tab · css/layout.css —— 职责：背景层、顶部问候与搜索、内容条、磁贴网格、空状态与提示 ｜ 加载顺序：2 */
+
+/* ---------- background ---------- */
+.bg-fill,.bg-media{position:fixed;inset:0;z-index:0;pointer-events:none}
+.bg-media{overflow:hidden;background-color:var(--bg-pad,transparent);background-repeat:repeat;background-position:center center;transform-origin:center center;will-change:transform}
+.bg-media img,.bg-media video{width:100%;height:100%;object-fit:cover;display:block;transform-origin:center center;will-change:transform}
+.scrim{position:fixed;inset:0;z-index:1;pointer-events:none;background:rgba(var(--scrim-color),var(--scrim));transition:background .35s ease}
+/* 背景显示方式控件：数值 + 单项重置 */
+.bg-view-num{display:inline-flex;align-items:center;gap:8px}
+.bg-view-num .val{font-size:12px;color:var(--text-3);font-variant-numeric:tabular-nums;min-width:42px;text-align:right}
+.bg-view-reset{font-size:11px;line-height:1.4;padding:1px 7px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--text-3);cursor:pointer;transition:all .18s ease}
+.bg-view-reset:hover{color:var(--text);background:var(--tile-bg-hover);border-color:transparent}
+
+/* ---------- hero & search ---------- */
+main{display:flex;flex-direction:column;padding:0 clamp(16px,4vw,48px) 60px;min-width:0}
+.hero{width:100%;max-width:740px;margin:0 auto;padding-top:clamp(30px,8vh,84px)}
+.topline{display:flex;align-items:center;justify-content:center;gap:7px;margin-bottom:16px;font-size:12.5px;color:var(--text-3)}
+.topline b{color:var(--text);font-weight:600;font-size:13.5px}
+.topline .sep{opacity:.45}
+/* ===== 搜索栏：结构与几何量对标 Pro 原版 =====
+ * 原版 style.css `.search-container` / `.search-bar`（行 206–211）、`.engine-capsule`（行 224 起）、
+ * `#searchInput`（行 236）、`.search-btn`（行 243）、`.engine-drop` / `.engine-grid` / `.eng-unit`（行 262 起）。
+ * 照抄的几何量：容器 margin-top 15px → 本版沿用 hero 上间距；栏高 52px、圆角 26px（胶囊）、内边距 0 18px、
+ * 输入框 padding 0 12px / 字号 17px、引擎胶囊 padding-right 15px + 1px 分隔线 + 22px 圆角 7px 图标、
+ * 放大镜 32px 圆形 + margin-left 8px + 20px 图标 2.5 描边、
+ * 下拉 padding 14px / 底部圆角 18px / 卡片网格 minmax(132px,1fr) gap 10px /
+ * 卡片 padding 12px 14px 圆角 14px 字号 13px 字重 600 间距 10px 图标 18px / 组标题 11px 字距 .14em。
+ * 颜色不照抄原版的「写死白字」，改用 themes.css 的主题化变量（--search-*），几何/发光/玻璃完全一致。 */
+/* z-index:20 —— 必须给栏体显式 z-index：栏体自带 transform（hover/focus/open 均有），
+ * 会建立层叠上下文并把子元素 .engine-menu 的 z-index:70 关进该上下文内部；
+ * 栏体若为 z-index:auto，该层叠上下文按 DOM 顺序与后面的 #grid 磁贴同层，
+ * 后出现的磁贴（.tile 带 enter 动画/transform，同样自成层叠上下文）会盖在面板之上，
+ * 表现为「面板被磁贴挡住、能看见壁纸，点面板区域实际点在磁贴上」。给栏体 20 即可整体抬到磁贴之上 */
+.search{position:relative;z-index:20;display:flex;align-items:center;box-sizing:border-box;
+  width:min(var(--search-w,500px),90vw);margin:0 auto;
+  height:var(--search-h);padding:0 var(--search-pad);
+  border-radius:var(--search-r);background:var(--search-bg);border:1px solid var(--search-bd);
+  box-shadow:0 5px 20px rgba(0,0,0,.1);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  /* 过渡列表（顺序即 transition-property 顺序，媒体查询里按同样顺序覆写，勿调整）：
+   * 前 4 项是栏体自身的 hover / focus 反馈；末项 border-radius 是「栏体下圆角与弹出层拼合 / 复原」的补间，
+   * 时长走 --corner-dur（默认 .35s，与 .engine-menu 对齐；建议面板接管时切到 .16s），曲线与面板同一个 var(--trans)。
+   * 原为 .25s ease：与面板的 .35s 不同步，展开时圆角先到位、面板仍在动，收起时也有 100ms 错位，是拼合不连贯的成因之一。 */
+  transition:background .4s var(--trans),border-color .4s var(--trans),box-shadow .4s var(--trans),transform .4s var(--trans),border-radius var(--corner-dur,.35s) var(--trans)}
+/* 栏体下圆角的补间时长基准：由 js/ui.js 的开合控制器在开合并发的同一帧写入 data-pt-panel（eng / sug），
+ * 与对应面板实测过渡时长严格一致；不写内联样式，也不另起计时器 —— 圆角与面板共用同一状态机与同一计时基准 */
+.search[data-pt-panel='eng']{--corner-dur:.35s}
+.search[data-pt-panel='sug']{--corner-dur:.16s}
+.search:hover{background:var(--search-bg-hover);border-color:var(--search-bd-hover);transform:translateY(-2px) scale(1.01);
+  box-shadow:0 10px 30px rgba(0,0,0,.2),0 0 20px var(--search-glow)}
+/* 聚焦：原版是 .search-container:focus-within{transform:translateY(-2px) scale(1.02)}（行 207），
+ * 即聚焦时整条搜索栏放大 1.02（500×52 → 510×53），此处按同一比例复刻在栏本体上 */
+.search:focus-within{background:var(--search-bg-focus);border-color:var(--search-bd-focus);transform:translateY(-2px) scale(1.02);
+  box-shadow:0 15px 40px rgba(0,0,0,.3),0 0 30px var(--search-glow)}
+/* 下拉展开时上圆角保留、下圆角归零，与面板拼成一个整体（对应原版 .search-container:has(.engine-drop.open) .search-bar）
+ * 底色一并锁定为 --search-bg（不吃 hover / focus 的更亮取值），保证与 .engine-menu 面板逐像素同色、衔接处无色差断层 */
+.search.open,.search.open:hover,.search.open:focus-within{border-radius:var(--search-r) var(--search-r) 0 0;transform:translateY(-2px) scale(1);background:var(--search-bg)}
+.search input{flex:1;min-width:0;height:100%;border:0;background:none;outline:none;
+  padding:0 12px;font-size:17px;color:var(--text);text-align:left}
+.search input::placeholder{color:var(--text-3)}
+/* 左侧引擎胶囊：仅品牌图标 + 右侧 1px 分隔线（原版无名称文字、无 caret） */
+.engine-capsule{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;
+  padding:0 15px 0 0;border-right:1px solid var(--cap-divide);background:none;cursor:pointer;
+  transition:opacity .3s ease,transform .3s ease}
+.engine-capsule:hover{opacity:.82}
+.engine-capsule:active{transform:scale(.94)}
+.engine-capsule:focus-visible{outline:none;border-radius:8px;box-shadow:0 0 0 3px var(--ring)}
+.engine-icon-wrap{width:22px;height:22px;border-radius:7px;background:var(--cap-bg);display:inline-flex;
+  align-items:center;justify-content:center;overflow:hidden;flex:0 0 auto;
+  transition:transform .35s var(--trans),box-shadow .35s ease}
+.engine-ic{display:flex;align-items:center;justify-content:center;width:100%;height:100%;
+  border-radius:7px;
+  font-size:11px;font-weight:800;line-height:1;color:#fff;letter-spacing:0}
+/* 展开反馈：原版是给位图图标加 .rotate-180（transform:rotate(180deg)，transition 0.6s cubic-bezier(0.34,1.56,0.64,1)，行 229/236）；
+ * 本版图标是字母徽章，180° 旋转会让字符倒置，故按同一曲线改为缩放反馈，保留「展开时图标有明确动效」这一交互语意 */
+.search.open .engine-icon-wrap{transform:scale(.88)}
+/* ---- 引擎图标：外链图片 + 品牌色文字徽章双轨 ----
+ * 原版 18 个内置引擎的 icon 全部是外链（https://api.xinac.net/icon/?url=<域名>），扩展包内没有引擎位图，
+ * 因此本版沿用外链：图片未加载完成时徽章在底层顶位（不出现空白），加载成功 .has-img 隐掉徽章并去掉底板色，
+ * 加载失败 .show-fallback 永久隐掉图片只留徽章（不会出现裂图小方块）。 */
+.engine-icon-wrap{position:relative}
+.engine-icon-wrap>.eng-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+  opacity:0;transition:opacity .2s ease;pointer-events:none}
+.engine-icon-wrap.has-img{background:transparent}
+.engine-icon-wrap.has-img>.eng-img{opacity:1}
+/* 引擎图标命中本地缓存（data-cached=1）时首帧直出：禁用淡入，避免刷新后「字母徽章→图标」闪一下 */
+.engine-icon-wrap[data-cached="1"]>.eng-img{opacity:1;transition:none}
+.engine-icon-wrap[data-cached="1"]>.engine-ic{display:none}
+.engine-icon-wrap.has-img>.engine-ic{display:none}
+.engine-icon-wrap.show-fallback>.eng-img{display:none}
+/* 下拉/设置面板卡片里的 18px 图标（对应原版 .eng-unit img 18px） */
+.eng-unit .engine-icon-wrap{width:18px;height:18px;border-radius:6px;background:transparent}
+.eng-unit .engine-icon-wrap>.engine-ic{width:100%;height:100%;border-radius:6px;font-size:9.5px}
+/* 右侧放大镜提交按钮：32px 圆形 */
+.search-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  width:32px;height:32px;margin-left:8px;border-radius:50%;background:var(--sbtn-bg);color:var(--sbtn-fg);
+  transition:background .3s var(--trans),color .3s var(--trans),transform .3s var(--trans),box-shadow .3s ease}
+.search-btn:hover{background:var(--search-glow);color:#000;transform:scale(1.1)}
+.search-btn:active{transform:scale(.94)}
+.search-btn:focus-visible{outline:none;box-shadow:0 0 0 3px var(--ring)}
+.search-btn .ic{width:20px;height:20px;stroke-width:2.5}
+/* 引擎下拉：与搜索栏同宽、底部圆角 18px、14px 内边距、分组网格卡片（对应原版 .engine-drop / .engine-grid / .eng-unit）
+ * 底色：直接复用栏体变量 --search-bg（旧 --drop-bg 更透明的独立取值已废弃），
+ * 因此面板与栏体取色完全一致、不透视壁纸；backdrop-filter 保留但已无实际透出效果（底色不透明），
+ * 仅用于维持图层结构稳定。
+ * 定位说明：绝对定位的包含块是 .search 的 padding box，需外扩 -1px 才能与搜索栏 1px 外边框左右/上下完全齐平
+ * （原版 .engine-drop 的 top:100% 落在无边框容器的底边，本版按边框厚度补偿 1px） */
+.engine-menu{position:absolute;top:calc(100% + 1px);left:-1px;right:-1px;z-index:70;overflow-y:auto;
+  max-height:min(85vh,800px);padding:14px;border-radius:0 0 18px 18px;
+  /* 底色：与栏体同一不透明实色（--search-bg 在四套主题 + 自动反色下均为 #rrggbb 无 alpha）；
+   * 带 #fdfdfe 兜底，即使变量未定义或被子元素继承到半透明值也不会透出壁纸 */
+  background:#fdfdfe;background:var(--search-bg,#fdfdfe);color:var(--text);border:1px solid var(--drop-bd);border-top:0;
+  -webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%);
+  /* 阴影：原 0 24px 60px rgba(0,0,0,.38) 在 blur 60 时向上渗透约 36px，会压在栏体内部
+   * （实测栏体底部像素由 253,253,254 被压到 233,234,239，形成面板与栏体的亮度断层）。
+   * 改为大下移 + 大负扩散，向上渗透收敛为 0（实测栏体各点与面板同为 253,253,254），仍保留向下投影。 */
+  box-shadow:0 60px 90px -50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);
+  opacity:0;pointer-events:none;transform:translateY(-14px) scale(.94);transform-origin:top center;
+  transition:opacity .35s var(--trans),transform .35s var(--trans),box-shadow .35s ease,border-color .35s ease}
+.engine-menu.show{opacity:1;pointer-events:auto;transform:translateY(0) scale(1);
+  border-color:color-mix(in srgb,var(--search-glow) 55%,var(--drop-bd));
+  /* 同底色同阴影策略：展开态也不得把投影向上渗到栏体（glow 用 0 30px 50px -26px 使向上渗透为负值） */
+  box-shadow:0 60px 90px -50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08),0 30px 50px -26px var(--search-glow)}
+.engine-menu[hidden]{display:none}
+/* ---------- 弹出层开合过渡的收敛规则（配套 js/ui.js 的 ptOpen / ptClose / pt-quiet / pt-swap） ----------
+ * 收起动画由上面的 .engine-menu / .suggestions transition 在撤销 .show 后反向补间完成，播放期间元素仍留在渲染树上
+ * （hidden 延后设置），所以不需要任何额外「收起态」类，也就没有可残留的中间状态；这里只补两处打断场景的收敛规则：
+ * 1) .pt-quiet：收起动画途中被重新打开时，压掉引擎卡片的入场 keyframes（engCardIn），
+ *    避免「面板从当前状态接续展开、卡片却整屏再弹一次」；
+ * 2) .pt-swap：历史记录面板 ↔ 联想词面板（同一容器的两种内容模式）切换时，只让行内容浅入，
+ *    时长与曲线沿用面板的 .16s + var(--trans)，不重播面板整体入场。 */
+.engine-menu.pt-quiet .eng-unit{animation:none}
+@keyframes sugSwapIn{from{opacity:0;transform:translateY(-2px)}}
+.engine-menu.pt-swap>*{animation:sugSwapIn .16s var(--trans) both}
+.engine-group+.engine-group{margin-top:14px}
+.engine-group-title{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--eng-title,var(--text-3));
+  margin-bottom:10px;padding-left:4px}
+.engine-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px}
+.eng-unit{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border-radius:14px;
+  min-height:50px;/* 对齐原版 .eng-unit 实测 50px（12px×2 内边距 + 26px 行高）：两次探针为 47.9~50 */
+  font-size:13px;font-weight:600;text-align:left;color:var(--text);background:var(--tile-bg);
+  border:1px solid var(--eng-bd);opacity:.92;cursor:pointer;animation:engCardIn .35s ease both;
+  transition:transform .25s var(--trans),background .25s ease,border-color .25s ease,box-shadow .25s ease,opacity .25s ease}
+.eng-unit:hover{opacity:1;transform:translateY(-3px);background:var(--tile-bg-hover);border-color:transparent;
+  box-shadow:0 12px 26px rgba(0,0,0,.22),0 0 18px var(--search-glow-soft)}
+.eng-unit.hl{opacity:1;box-shadow:0 0 0 2px var(--search-glow),0 12px 26px rgba(0,0,0,.22),0 0 18px var(--search-glow-soft)}
+.eng-unit.on{opacity:1;background:color-mix(in srgb,var(--search-glow) 22%,var(--tile-bg));
+  border-color:color-mix(in srgb,var(--search-glow) 55%,transparent);
+  box-shadow:0 14px 28px rgba(0,0,0,.24),0 0 22px var(--search-glow-soft)}
+.eng-unit .eng-ic{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  width:18px;height:18px;border-radius:6px;font-size:9.5px;font-weight:800;line-height:1;color:#fff;letter-spacing:0}
+.eng-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.eng-tick{width:14px;height:14px;flex:0 0 auto;color:var(--accent);opacity:0}
+.eng-unit.on .eng-tick{opacity:1}
+/* ---------- 搜索建议面板（历史搜索 + 联想词，极简单列） ----------
+ * 外壳直接复用 .engine-menu：同宽（left/right:-1px 与栏体边框齐平）、同底部圆角 18px、同底色 --search-bg 不透明实色、
+ * 同阴影（零上渗），因此与栏体逐像素同色、不透视壁纸。本段把内部从「分组标题 + 行卡片」压平为单列文本行：
+ * 无标题条 / 无分组分隔带 / 无图标列 / 无清除入口，行高 36px（窄屏 34px）、左右内边距 15px、字号 13.5px，
+ * 字色走 --ink / --ink-2 体系（四套主题对比度均 ≥4.5），hover 只用 ≤4%~6% 极浅底，入场动效压到 160ms。 */
+.suggestions{max-height:320px;padding:4px 0 6px;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none;
+  overscroll-behavior:contain;
+  transition:opacity .16s var(--trans),transform .16s var(--trans),box-shadow .16s ease,border-color .16s ease}
+.suggestions::-webkit-scrollbar{display:none}
+.sug-list{display:block;margin:0;padding:0}
+.sug-item{position:relative;display:flex;align-items:center;width:100%;box-sizing:border-box;
+  min-height:36px;padding:0 15px;border:0;border-radius:8px;background:none;
+  font-size:13.5px;font-weight:500;line-height:36px;text-align:left;color:var(--ink,var(--text));
+  cursor:pointer;user-select:none;transition:background .14s ease}
+.sug-item:hover,.sug-item.hl{background:var(--sug-hover,rgba(0,0,0,.04))}
+.sug-item:hover .sug-tx{color:var(--ink,var(--text))}
+.sug-tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sug-tx b{font-weight:700;color:var(--ink,var(--text))}
+/* 极轻历史标记：4px 圆点，位于行左内边距内，不占文字列、不做色块、不用彩色 */
+.sug-mark{position:absolute;left:6px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;
+  background:var(--ink-2,var(--text-3));opacity:.55;pointer-events:none}
+/* 历史命中块与纯联想词块之间只保留一条 1px 极细分隔线（不参与键盘导航） */
+.sug-sep{height:1px;margin:4px 15px;border:0;background:var(--line);pointer-events:none}
+/* ---- 设置面板「搜索」分区：引擎卡片墙 + 自定义引擎管理 ---- */
+.eng-set{margin-top:2px}
+.eng-set .engine-grid{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+.eng-set .eng-unit{padding:9px 10px;min-height:42px;font-size:12.5px;gap:8px;animation:none}
+.eng-mgr{margin-top:10px;padding:12px;border-radius:14px;border:1px solid var(--eng-bd);background:var(--eng-bg,var(--tile-bg))}
+.eng-mgr-hd{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.eng-mgr-hd>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.eng-mgr-cur{font-style:normal;font-size:11px;color:var(--accent);flex:0 0 auto}
+.eng-mgr-del{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:26px;height:26px;
+  border-radius:8px;color:var(--text-3);background:transparent;cursor:pointer;transition:background .2s,color .2s}
+.eng-mgr-del:hover{color:#e5484d;background:color-mix(in srgb,#e5484d 14%,transparent)}
+.eng-mgr-del.armed{color:#fff;background:#e5484d}
+.eng-mgr-del .ic{width:15px;height:15px}
+.eng-in{width:100%;height:36px;margin-top:8px;padding:0 10px;border-radius:10px;border:1px solid var(--line);
+  background:var(--tile-bg);color:var(--text);font-size:12.5px}
+.eng-in::placeholder{color:var(--text-3)}
+.eng-grp{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.eng-grp .seg-btn{padding:6px 10px;font-size:12px;border-radius:9px}
+.eng-mgr .btn{margin-top:10px;width:100%}
+@keyframes engCardIn{from{opacity:0;transform:translateY(8px) scale(.96)}}
+/* 窄屏：与原版同一思路——只压缩留白与字号，胶囊始终只占图标宽度，输入框不被挤压、不横向溢出 */
+@media (max-width:520px){
+  .search{--search-pad:14px}
+  .search input{font-size:15px;padding:0 8px}
+  .engine-capsule{padding-right:10px}
+  .search-btn{width:30px;height:30px;margin-left:6px}
+  .engine-menu{padding:12px;border-radius:0 0 16px 16px}
+  .engine-grid{grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px}
+  .eng-unit{padding:10px 12px;font-size:12.5px;gap:8px}
+  .eng-set .engine-grid{grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}
+  .eng-set .eng-unit{padding:8px 9px;font-size:12px}
+  .eng-mgr{padding:10px}
+  /* 建议面板窄屏：只压行高与字号（36px→34px、13.5px→13px），文字始终单行省略，320px 宽也不横向溢出 */
+  .suggestions{max-height:300px;padding:4px 0 6px}
+  .sug-item{min-height:34px;padding:0 14px;font-size:13px;line-height:34px;border-radius:7px}
+  .sug-sep{margin-left:14px;margin-right:14px}
+  .sug-mark{left:6px}
+}
+@media (prefers-reduced-motion: reduce){
+  .eng-unit{animation:none}
+  .sug-item{animation:none}
+  .engine-menu.pt-swap>*{animation:none}   /* 内容浅入同样关闭，减少动态效果下只做瞬时切换 */
+  /* .01s 兜底先压掉所有装饰性过渡（hover / 聚焦 / 图标缩放），下面三行再把「弹出层开合」逐个还原。
+   * 必须保持在兜底行之后（同权重靠后覆盖），也不得再上移。
+   *
+   * 修复（实机消失动画不可见）：原先 .engine-menu 被一起压到 .01s，js/ui.js 的 ptDur() 读到 10ms，
+   * 收起分支判定「零时长」直接 ptFinish → hidden=true 与撤 .show 同帧完成，收起动画在实机上永远看不到。
+   * 弹出层开合属于「状态切换」而非装饰性动效：它承载「面板从哪来、到哪去」的信息，且是栏体下圆角补间的
+   * 时间基准，压成瞬变会让圆角与面板两层脱节。故这里按元素还原成各自的原时长，其余动效仍遵循系统偏好。 */
+  .search-btn,.engine-icon-wrap{transition-duration:.01s}   /* 按钮 / 图标缩放属装饰性反馈，保持瞬切 */
+  .engine-menu{transition-duration:.35s}      /* 引擎面板：与 layout.css 原 .35s 一致，展开 / 收起都不再瞬现 */
+  .suggestions{transition-duration:.16s}      /* 历史 / 联想面板：原 .16s（该元素同时带 .engine-menu，需单独还原） */
+  /* 栏体：前 4 项仍压成 .01s（hover / 聚焦 / 图标反馈遵循系统偏好），仅末项 border-radius 与面板同基准补间。
+   * 顺序必须与 .search 的 transition 列表一一对应：background / border-color / box-shadow / transform / border-radius */
+  .search{transition-duration:.01s,.01s,.01s,.01s,var(--corner-dur,.35s)}
+}
+
+/* ---------- content bar ---------- */
+.content{width:100%;max-width:980px;margin:26px auto 0}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 2px;margin-bottom:16px}
+.bar-l{display:flex;align-items:baseline;gap:8px;min-width:0}
+.bar h1{font-size:16px;font-weight:600;margin:0;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-sub{font-size:12px;color:var(--text-3);white-space:nowrap}
+.bar-r{display:flex;gap:8px;flex:0 0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 13px;border-radius:10px;
+  font-size:12.5px;font-weight:500;background:var(--tile-bg);border:1px solid var(--tile-border);color:var(--text-2);
+  transition:background .18s,color .18s,transform .18s,box-shadow .18s;white-space:nowrap}
+.btn:hover{background:var(--tile-bg-hover);color:var(--text);box-shadow:var(--shadow-sm)}
+.btn:active{transform:scale(.97)}
+.btn .ic{width:14px;height:14px}
+.btn.primary{background:var(--text);border-color:transparent;color:var(--page-bg)}
+.btn.primary:hover{background:var(--text);color:var(--page-bg);opacity:.85}
+.btn.ghost{background:transparent}
+.btn.danger{background:rgba(255,59,48,.1);border-color:rgba(255,59,48,.22);color:#ff453a}
+
+/* ---------- tile grid ---------- */
+.grid{width:100%;display:grid;grid-template-columns:repeat(auto-fill,var(--tile));grid-auto-rows:var(--tile);
+  gap:18px;justify-content:center;touch-action:pan-y}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border-radius:calc(var(--tile) * .235);background:var(--tile-bg);border:1px solid var(--tile-border);
+  box-shadow:var(--shadow-sm);cursor:pointer;user-select:none;-webkit-user-drag:element;
+  transition:transform .22s cubic-bezier(.25,.1,.25,1),background .22s ease,box-shadow .22s ease,border-color .22s ease,opacity .2s}
+.tile:hover{transform:translateY(-4px) scale(1.02);background:var(--tile-bg-hover);box-shadow:var(--shadow-md);border-color:transparent}
+.tile:active{transform:translateY(-1px) scale(.99)}
+.tile:focus-visible{outline:none;box-shadow:0 0 0 3px var(--ring),var(--shadow-md)}
+.tile.dragging{opacity:.35;transform:scale(.94);cursor:grabbing}
+/* 整页进入动画：默认用 --d（渲染后按行实测写入的毫秒延时），退回 --i 兼容旧 DOM */
+.tile.enter{animation:rise .46s cubic-bezier(.22,1,.36,1) backwards;animation-delay:var(--d,calc(var(--i) * 26ms))}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.96)}}
+.tile-ico{position:relative;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;overflow:hidden;
+  background:linear-gradient(145deg,var(--c1),var(--c2));color:#fff;font-size:16px;font-weight:600;
+  box-shadow:0 2px 8px rgba(0,0,0,.13);margin-bottom:9px}
+.tile-ico b{line-height:1;font-weight:600;pointer-events:none}
+.tile-ico img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:5px;
+  background:rgba(255,255,255,.95);border-radius:inherit;
+  /* 独立合成层：避免上层出现 backdrop-filter（右键菜单/抽屉）时图标被重新光栅化而闪一下 */
+  transform:translateZ(0);backface-visibility:hidden}
+.tile-ico.has-img b{display:none}
+.tile-name{font-size:12px;font-weight:500;max-width:88%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.01em}
+.tile-host{font-size:10px;color:var(--text-3);margin-top:1px;max-width:88%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---- 超长标题滚动播放（跑马灯）----
+ * 只在标题溢出时由 JS 加 .mq 并写入 --mq-shift / --mq-dur；未溢出时无类名、无复制文本、无动画。
+ * 结构：.tile-name 仍是裁剪窗口（overflow:hidden + nowrap），内部两份 .tn-t 文案首尾相接，
+ *       整体左移「文本宽 + 间距」的距离，位移结束时第二份正好落在第一份的起点，循环无缝。*/
+.tile-name.mq{text-overflow:clip}
+.tile-name.mq .tn-t{display:inline-block;vertical-align:top;white-space:nowrap;
+  padding-right:var(--mq-gap,28px);will-change:transform;
+  animation:mq-scroll var(--mq-dur,8s) linear infinite}
+@keyframes mq-scroll{from{transform:translateX(0)}to{transform:translateX(calc(-1 * var(--mq-shift,0px)))}}
+/* 悬停暂停：指针停在磁贴上时定住，可逐字读完；只用关键帧位移，不产生残影或错位 */
+.tile:hover .tile-name.mq .tn-t{animation-play-state:paused}
+/* 拖拽排序 / 自由拖拽 / Ctrl 缩放 / 批量模式 / 布局写入期间暂停，避免动画与位置过渡互相干扰 */
+.tile.dragging .tile-name.mq .tn-t,
+.tile.is-free-dragging .tile-name.mq .tn-t,
+.tile.is-resizing .tile-name.mq .tn-t,
+.grid.lay-no-trans .tile-name.mq .tn-t,
+body.batch-mode .tile-name.mq .tn-t{animation-play-state:paused}
+/* 系统开启「减弱动效」时保持静态省略号截断（JS 侧同样不复制文本） */
+@media (prefers-reduced-motion: reduce){
+  .tile-name.mq .tn-t{animation:none}
+}
+.tile-more{position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:7px;display:grid;place-items:center;
+  color:var(--text-2);background:var(--glass-strong);opacity:0;transform:scale(.85);
+  transition:opacity .16s ease,transform .16s ease,background .16s;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.tile:hover .tile-more{opacity:1;transform:scale(1)}
+.tile-more:hover{background:var(--text);color:var(--page-bg)}
+.tile-more .ic{width:13px;height:13px;fill:currentColor;stroke:none}
+@media (hover:none){.tile-more{opacity:1;transform:scale(1)}}
+
+/* ---------- free layout mode（自由排版模式，移植自 Pro .tile-grid.free-mode） ---------- */
+.grid.free-mode{display:block;position:relative;width:100%;height:auto;justify-content:flex-start;
+  min-height:calc(var(--tile) + 18px);touch-action:auto}
+.grid.free-mode .tile{position:absolute;left:0;top:0;margin:0;z-index:10;
+  transition:left .26s cubic-bezier(.34,1.4,.64,1),top .26s cubic-bezier(.34,1.4,.64,1),
+    width .16s ease,height .16s ease,box-shadow .22s ease,background .22s ease,border-color .22s ease}
+/* 布局写入抑制（applyToGrid 写入坐标期间由 JS 临时挂上 lay-no-trans，两帧后自动摘掉）：
+   新磁贴的 CSS 起始位是 left/top:0，若保留 left/top/width/height 过渡，renderGrid 刚写下的目标坐标
+   会被 260ms 过渡「从左上角飞过去」——渲染瞬间整页磁贴几何全部堆在 (0,0)，肉眼是满屏弹射，
+   程序侧则表现为「渲染后立刻量矩形 = 全页重合」（复制磁贴后的重叠检测、拖拽矩形快照都会读错）。 */
+.grid.lay-no-trans .tile{transition:none!important}
+.grid.free-mode .tile:hover{transform:none;background:var(--tile-bg-hover);box-shadow:var(--shadow-md);border-color:transparent}
+.grid.free-mode .tile:active{transform:none}
+/* 自由排版（绝对定位）同样播放进入动画：位移由 left/top 负责，transform 空闲可用 */
+.grid.free-mode .tile.enter{animation:rise .46s cubic-bezier(.22,1,.36,1) backwards;animation-delay:var(--d,calc(var(--i) * 26ms))}
+.grid.free-mode .tile.is-resizing{transition:none;z-index:1000;
+  box-shadow:0 0 0 2px var(--text),0 22px 44px rgba(0,0,0,.34)}
+.grid.free-mode .tile.is-free-dragging{transition:none;z-index:10000;cursor:grabbing;opacity:.96;transform:translate3d(0,0,0);will-change:transform;contain:layout style;
+  box-shadow:0 28px 56px rgba(0,0,0,.36)}
+body.free-layout-mode .grid.free-mode .tile{cursor:grab}
+body.free-layout-mode.ctrl-key-held .grid.free-mode .tile{cursor:nwse-resize}
+body.free-busy,body.free-busy *{user-select:none}
+/* 多格磁贴内部元素随跨度缩放（对应 Pro .tile.tile-resized） */
+.tile.tile-resized .tile-ico{width:calc(38px + (var(--sw,1) - 1) * 14px);height:calc(38px + (var(--sh,1) - 1) * 14px);
+  border-radius:calc(11px + (var(--sw,1) - 1) * 4px);font-size:calc(16px + (var(--sw,1) - 1) * 3px)}
+.tile.tile-resized .tile-name{font-size:calc(12px + (var(--sw,1) - 1) * 1.6px);max-width:86%}
+.tile.tile-resized .tile-host{font-size:calc(10px + (var(--sw,1) - 1) * 1px)}
+
+/* ---------- 等宽自动布局下的尺寸调整（Ctrl+拖拽，与自由排版开关解耦） ---------- */
+/* dense 流式填充：多格磁贴让出的空档由后续磁贴填补，避免出现大片空洞 */
+.grid{grid-auto-flow:row dense}
+body.ctrl-key-held .grid:not(.free-mode) .tile{cursor:nwse-resize}
+.grid:not(.free-mode) .tile.is-resizing{transition:none;z-index:1000;
+  box-shadow:0 0 0 2px var(--text),0 16px 32px rgba(0,0,0,.28)}
+.grid:not(.free-mode) .tile.tile-resized{transition:transform .22s cubic-bezier(.25,.1,.25,1),background .22s ease,box-shadow .22s ease,border-color .22s ease,opacity .2s}
+
+/* ---------- empty & hint ---------- */
+.empty{display:none;flex-direction:column;align-items:center;text-align:center;padding:58px 20px 34px}
+.empty.show{display:flex}
+.empty-ico{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--tile-bg);
+  border:1px solid var(--tile-border);color:var(--text-3);margin-bottom:16px;box-shadow:var(--shadow-sm)}
+.empty-ico .ic{width:22px;height:22px}
+.empty h2{font-size:16px;font-weight:600;margin:0 0 8px;letter-spacing:-.01em}
+.empty p{margin:0 0 18px;font-size:13px;color:var(--text-2);line-height:1.62;max-width:370px}
+.empty-actions{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;justify-content:center}
+.empty-tip{font-size:11.5px;color:var(--text-3);line-height:1.9}
+.hint{text-align:center;font-size:11.5px;color:var(--text-3);margin-top:34px;opacity:.8}
+
+/* ---------- enter animation guards ---------- */
+/* 进入动画期间用户已开始拖拽/缩放：立刻取消动画，避免 opacity/transform 干扰交互 */
+.grid .tile.enter.is-free-dragging,.grid .tile.enter.is-resizing{animation:none}
+/* 系统开启“减少动效”：整页不播放入场动画 */
+@media (prefers-reduced-motion: reduce){
+  .grid .tile.enter,.grid.free-mode .tile.enter{animation:none;animation-delay:0s}
+}
+
+/* ---------- 分类切换转场（退场淡出 + 错峰入场，仅 opacity / transform） ---------- */
+/* 转场期间给网格一个定位上下文，幽灵层绝对定位脱离 grid 流 —— 不新增行、不改变任何磁贴坐标 */
+.grid.switching{position:relative}
+.grid-ghost{position:absolute;left:0;top:0;width:100%;height:100%;z-index:30;
+  pointer-events:none;transform-origin:50% 50%;contain:layout style;
+  backface-visibility:hidden;will-change:opacity,transform}
+.grid-ghost .ghost-tile{position:absolute;margin:0;pointer-events:none;
+  animation:none!important;transition:none!important}
+/* 转场期间冻结磁贴自身的过渡：自由排版重建后 left/top 由布局脚本一次写入，
+   若放任 .26s 过渡会让磁贴从原点滑入，违反“动画不改坐标”的约束 */
+.grid.switching > .tile{transition:none}
+.grid.switching .grid-ghost{animation:swapOut var(--sw-out,120ms) cubic-bezier(.4,0,.9,1) both}
+@keyframes swapOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-4px) scale(.988)}}
+/* 新内容错峰入场：只做透明度 + 极轻微位移/缩放，延时由 --sd 提供（按行/列聚类计算） */
+.grid .tile.swap-in{animation:swapIn var(--sw-in,190ms) cubic-bezier(.22,1,.36,1) backwards;
+  animation-delay:var(--sd,0ms)}
+@keyframes swapIn{from{opacity:0;transform:translateY(8px) scale(.994)}}
+/* 转场期间被拖拽/缩放/右键菜单占用时立即让位给交互，不叠加动画 */
+.grid .tile.swap-in.is-free-dragging,.grid .tile.swap-in.is-resizing{animation:none}
+@media (prefers-reduced-motion: reduce){
+  .grid.switching .grid-ghost,.grid .tile.swap-in{animation:none!important;animation-delay:0s!important}
+}
+
+/* ================= V1.2.3 / V1.2.4 / V1.2.6 简洁模式（Zen：只保留问候语行 + 搜索框） =================
+ * 触发：js/app.js 的 zenSet() 在 body 上增删状态 class。
+ * V1.2.6 把「布局切换」与「终端隐藏」拆成两级，消灭其它元素瞬时消失造成的割裂感：
+ *   ① 常规：无状态 class，两列骨架 + 内容区全部可见；
+ *   ② 动画期 body.zen-lay：只切布局（单列 + 整组靠上居中 + 磁贴显示），不隐藏任何元素，
+ *      侧栏 / 内容区 / 批量浮条因此能留在原地，与整组在同一条时间轴上同步淡出并轻微位移；
+ *   ③ 完成态 body.zen：布局与 ② 完全相同，额外把次要元素 display:none。
+ *      这次切换发生在它们已完全透明之后，肉眼无跳变，也就不再需要旧版「退出后补一次淡入」的权宜做法。
+ * 做法：只靠 body class 派生样式，不改写任何元素的固定内联样式与 DOM 结构，
+ *       因此退出后布局按原规则立即复原，无残留变形；窗口缩放时居中由 flex 自动重算。
+ * 动画期由 JS 把参与过渡的元素改成 fixed 并锁定实测矩形（脱离文档流，不影响单列布局的形成），
+ * 所以本段只负责静态几何与合成层提示，不承担任何关键帧。 */
+body.zen .app,
+body.zen-lay .app{grid-template-columns:minmax(0,1fr)}
+/* 终端隐藏：只挂在完成态 .zen 上；动画期（有 .zen-lay、无 .zen）保持可见参与过渡 */
+body.zen .sidebar,
+body.zen .content,
+body.zen .batchbar,
+body.zen #folderView{display:none!important}
+/* 动画期把次要层提升为合成层：整个过渡只写 transform / opacity，不触碰任何布局属性 */
+body.zen-lay .sidebar,
+body.zen-lay .content,
+body.zen-lay #batchBar{will-change:transform,opacity}
+/* 主区铺满视口：「问候语 + 搜索框」整组水平居中，纵向落在视口高度 27% 处。
+ * max(80px,27vh) 的用意：常规视口取 27vh，正好落在需求要求的 26%–32% 区间；
+ * 极矮视口（<300px）时下限 80px 接管，避免整组被顶到屏幕边缘。
+ * 下限不会把组推出区间：250px 高时 80/250 = 32%，仍在上界内。 */
+body.zen main,
+body.zen-lay main{
+  min-height:100vh;justify-content:flex-start;align-items:center;
+  padding:max(80px,27vh) clamp(16px,4vw,48px) 32px;overflow-y:auto;
+}
+body.zen .hero,
+body.zen-lay .hero{
+  width:100%;max-width:760px;margin:0 auto;padding-top:0;
+  display:flex;flex-direction:column;align-items:center;
+}
+body.zen .topline,
+body.zen-lay .topline{margin-bottom:18px;cursor:pointer}
+body.zen .search,
+body.zen-lay .search{width:100%}
+/* ---------- 最近常用磁贴（仅简洁模式可见） ----------
+ * 数据来源：js/app.js 的 zenCollect()（本地点击记录 + chrome.history 合并去重后按权重排序）。
+ * 外观复用页面既有变量（--tile-bg / --tile-border / --shadow-sm / --c1 --c2 渐变），
+ * 因此深色主题、玻璃背景、窄屏下的表现与常规磁贴网格一致。 */
+.zen-tiles{display:none}
+body.zen .zen-tiles,
+body.zen-lay .zen-tiles{
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;
+  gap:12px;width:100%;margin-top:26px;
+}
+/* 无候选（没有历史权限且本地点击记录为空）时整块不占位，不留下空洞与多余间距 */
+body.zen .zen-tiles:empty,
+body.zen-lay .zen-tiles:empty{display:none}
+.zen-tile{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  width:106px;height:92px;border-radius:calc(var(--tile) * .235);
+  background:var(--tile-bg);border:1px solid var(--tile-border);box-shadow:var(--shadow-sm);
+  text-decoration:none;color:var(--text);cursor:pointer;user-select:none;
+  transition:transform .22s cubic-bezier(.25,.1,.25,1),background .22s ease,box-shadow .22s ease,border-color .22s ease
+}
+.zen-tile:hover{transform:translateY(-4px) scale(1.02);background:var(--tile-bg-hover);box-shadow:var(--shadow-md);border-color:transparent}
+.zen-tile:active{transform:translateY(-1px) scale(.99)}
+.zen-tile:focus-visible{outline:none;box-shadow:0 0 0 3px var(--ring),var(--shadow-md)}
+/* 磁贴内部复用常规磁贴的 .tile-ico / .tile-name 样式，此处只收紧标题宽度 */
+.zen-tile .tile-name{max-width:90%}
+/* 兼容保留：V1.2.3 的退出后补淡入。V1.2.6 已改由统一时间轴完成，JS 不再添加该类，
+ * 规则留着只为老标签页缓存里残留的 class 不会出现无样式状态。 */
+body.zen-fadein .sidebar,
+body.zen-fadein .content{animation:zenFadeIn .22s ease both}
+@keyframes zenFadeIn{from{opacity:0}to{opacity:1}}
+/* 入口本身的可交互提示（两种模式下一致，不改变原有排版） */
+.topline{cursor:pointer}
+.topline:focus-visible{outline:2px solid var(--ring);outline-offset:4px;border-radius:6px}
+@media (max-width:760px){
+  body.zen main,
+  body.zen-lay main{padding:max(72px,27vh) 16px 28px}
+  body.zen .hero,
+  body.zen-lay .hero{max-width:100%}
+}
+@media (max-width:520px){
+  .zen-tile{width:calc(50% - 6px);max-width:140px}
+}
+/* 系统开启「减少动态效果」时：磁贴过渡、补淡入、合成层提示全部关闭，
+ * JS 侧同时走 zenNoAnim() 直接切换，一帧动画都不播 */
+@media (prefers-reduced-motion: reduce){
+  body.zen-lay .sidebar,
+  body.zen-lay .content,
+  body.zen-lay #batchBar{will-change:auto}
+  body.zen-fadein .sidebar,
+  body.zen-fadein .content{animation:none!important}
+  .zen-tile{transition:none!important}
+}

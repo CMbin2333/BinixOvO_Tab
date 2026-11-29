@@ -1,0 +1,96 @@
+/* BinixOvO Tab · css/v130.css —— V1.3.0 新增样式（侧栏收起 / 简洁模式磁贴滚动 / 历史磁贴视图）
+ * 单独成文件的原因：三组功能同时改动侧栏、简洁模式与主区磁贴区域，
+ * 集中在一处便于回滚，也避免与既有四个样式文件的既有规则互相压盖（本文件最后加载）。
+ * 全部使用主题变量，深色主题自动跟随；动效部分统一在 prefers-reduced-motion 下关闭。 */
+
+/* ================= 一、左侧栏收起 / 自动滑出 ================= */
+
+.side-toggle{
+  display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border:0;border-radius:10px;
+  background:none;color:var(--text-2);font-family:inherit;font-size:12.5px;text-align:left;cursor:pointer;
+  transition:background .16s var(--trans),color .16s var(--trans);
+}.side-toggle:hover{background:var(--tile-bg);color:var(--text)}.side-toggle:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.side-toggle .ic{width:15px;height:15px;flex:0 0 auto;transition:transform .22s var(--trans)}body.side-col .side-toggle .ic{transform:rotate(180deg)}/* 左边缘热区：只在「已收起 + 宽屏 + 非简洁模式」时存在 */
+#sideEdge{display:none}body.side-col #sideEdge{
+  display:block;position:fixed;left:0;top:0;width:12px;height:100vh;z-index:39;
+  background:transparent;cursor:pointer;
+}body.side-col #sideEdge::after{
+  content:'';position:absolute;left:0;top:50%;width:3px;height:46px;border-radius:0 3px 3px 0;
+  background:var(--accent);opacity:0;transform:translateY(-50%);
+  transition:opacity .18s var(--trans);
+}body.side-col #sideEdge:hover::after,body.side-col #sideEdge:focus-visible::after,body.side-col.side-peek #sideEdge::after{opacity:.7}body.side-col #sideEdge:focus-visible{outline:none}/* 宽屏收起：侧栏脱离栅格改为浮层，主区一次性占满整宽（不做列宽过渡，避免磁贴逐帧重排） */
+body.side-col .app{grid-template-columns:minmax(0,1fr)}body.side-col .sidebar{
+  position:fixed;left:0;top:0;width:216px;height:100vh;z-index:40;
+  transform:translateX(-100%);opacity:0;visibility:hidden;pointer-events:none;
+  transition:transform .26s var(--trans),opacity .2s var(--trans),visibility 0s linear .26s;
+}body.side-col.side-peek .sidebar{
+  transform:translateX(0);opacity:1;visibility:visible;pointer-events:auto;
+  transition:transform .26s var(--trans),opacity .18s var(--trans),visibility 0s;
+  box-shadow:var(--shadow-md);
+}/* 窄屏（侧栏为顶部横条）与简洁模式：收起态一律直接隐藏，改由右下角悬浮按钮展开 */
+#sideMini{display:none}body.zen #sideEdge,body.zen-lay #sideEdge{display:none}
+
+@media(max-width:900px){.side-toggle{width:32px;height:32px;padding:0;justify-content:center;gap:0}.side-toggle span{display:none}body.side-col #sideEdge{display:none}body.side-col .sidebar{display:none}body.side-col .app{grid-template-rows:1fr}body.side-col #sideMini{
+    display:flex;position:fixed;right:12px;bottom:12px;z-index:41;
+    width:44px;height:44px;align-items:center;justify-content:center;
+    border:1px solid var(--line);border-radius:50%;background:var(--glass-strong);color:var(--text);
+    box-shadow:var(--shadow-md);cursor:pointer;backdrop-filter:blur(20px) saturate(180%);
+  }body.side-col #sideMini .ic{width:18px;height:18px;transform:rotate(180deg)}
+}/* ================= 二、简洁模式磁贴区可滚动 ================= */
+
+.zen-tiles-wrap{display:contents}body.zen-lay .zen-tiles-wrap,body.zen .zen-tiles-wrap{display:block;position:relative;width:100%;max-width:760px;margin:26px auto 0}body.zen-lay .zen-tiles-wrap .zen-tiles,body.zen .zen-tiles-wrap .zen-tiles{margin-top:0}body.zen-lay .zen-tiles,body.zen .zen-tiles{
+  --fade-t:16px;--fade-b:16px;
+  max-height:min(42vh,236px);
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  padding:4px 6px 8px;
+  scroll-behavior:smooth;
+  scrollbar-width:thin;scrollbar-color:var(--line) transparent;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 var(--fade-t),#000 calc(100% - var(--fade-b)),transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 var(--fade-t),#000 calc(100% - var(--fade-b)),transparent 100%);
+}body.zen-lay .zen-tiles[data-fade='t'],body.zen .zen-tiles[data-fade='t']{--fade-b:0px}body.zen-lay .zen-tiles[data-fade='b'],body.zen .zen-tiles[data-fade='b']{--fade-t:0px}body.zen-lay .zen-tiles[data-fade='none'],body.zen .zen-tiles[data-fade='none']{--fade-t:0px;--fade-b:0px}body.zen-lay .zen-tiles::-webkit-scrollbar,body.zen .zen-tiles::-webkit-scrollbar{width:6px;height:6px}body.zen-lay .zen-tiles::-webkit-scrollbar-track,body.zen .zen-tiles::-webkit-scrollbar-track{background:transparent}body.zen-lay .zen-tiles::-webkit-scrollbar-thumb,body.zen .zen-tiles::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}body.zen-lay .zen-tiles::-webkit-scrollbar-thumb:hover,body.zen .zen-tiles::-webkit-scrollbar-thumb:hover{background:var(--text-3)}body.zen-lay .zen-tile,body.zen .zen-tile{-webkit-user-drag:none;user-select:none}body.zen-lay .zen-tile img,body.zen .zen-tile img{-webkit-user-drag:none}body.zen-lay .zen-tiles.zen-grabbing,body.zen .zen-tiles.zen-grabbing,body.zen-lay .zen-tiles.zen-grabbing .zen-tile,body.zen .zen-tiles.zen-grabbing .zen-tile{cursor:grabbing}
+
+@media(max-width:760px){body.zen-lay .zen-tiles,body.zen .zen-tiles{max-height:min(38vh,220px)}
+}/* ================= 三、历史磁贴视图 ================= */
+
+/* 侧栏「历史」入口 */
+.side-nav{margin-top:2px;padding-top:6px;border-top:1px solid var(--line)}.side-nav-item{
+  display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;
+  border:0;border-radius:10px;background:none;color:var(--text-2);
+  font-family:inherit;font-size:12.5px;text-align:left;cursor:pointer;
+  transition:background .16s var(--trans),color .16s var(--trans);
+}.side-nav-item:hover{background:var(--tile-bg);color:var(--text)}.side-nav-item:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.side-nav-item .ic{width:15px;height:15px;flex:0 0 auto}.side-nav-item .sn-n{margin-left:auto;font-size:11px;color:var(--text-3)}body.hist-mode .side-nav-item{background:var(--accent);color:#fff}body.hist-mode .side-nav-item:hover{background:var(--accent);color:#fff}body.hist-mode .side-nav-item .sn-n{color:rgba(255,255,255,.78)}/* 历史视图容器：进入后接管磁贴区域 */
+.hist{display:none}.hist[hidden]{display:none !important}body.hist-mode .hist{display:flex;flex-direction:column;gap:10px;width:100%;padding:2px 0 18px}body.hist-mode .content > .bar,body.hist-mode #grid,body.hist-mode #empty{display:none}body.hist-mode .cats .cat.active,body.hist-mode .cats .cat-batch.active{background:transparent;color:var(--text-2);box-shadow:none}.hist-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.hist-ttl{display:flex;align-items:center;gap:8px;min-width:0}.hist-ttl .ic{width:18px;height:18px;flex:0 0 auto;color:var(--accent)}.hist-ttl h1{margin:0;font-size:15px;font-weight:600;color:var(--text)}.hist-count{font-size:12px;color:var(--text-3)}.hist-ops{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.hist-src{font-size:11.5px;color:var(--text-3)}.hist-btn{
+  display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;
+  border:1px solid var(--tile-border);border-radius:8px;background:var(--tile-bg);color:var(--text-2);
+  font-family:inherit;font-size:12px;cursor:pointer;
+  transition:color .16s var(--trans),border-color .16s var(--trans);
+}.hist-btn:hover{color:var(--text);border-color:var(--line)}.hist-btn:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.hist-btn .ic{width:13px;height:13px;flex:0 0 auto}.hist-tip{margin:0;font-size:11.5px;line-height:1.65;color:var(--text-3)}.hist-scroll{
+  max-height:calc(100vh - 248px);overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin;
+}.hist-scroll::-webkit-scrollbar{width:6px}.hist-scroll::-webkit-scrollbar-track{background:transparent}.hist-scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}.hist-tree{display:flex;flex-direction:column;gap:6px}.hist-tree summary{
+  display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;
+  cursor:pointer;list-style:none;transition:background .15s var(--trans);
+}.hist-tree summary::-webkit-details-marker{display:none}.hist-tree summary:hover{background:var(--tile-bg)}.hist-tree summary:focus-visible{outline:2px solid var(--ring);outline-offset:1px}.hist-arw{
+  width:0;height:0;flex:0 0 auto;
+  border-left:5px solid var(--text-3);border-top:4px solid transparent;border-bottom:4px solid transparent;
+  transition:transform .18s var(--trans);
+}details[open] > summary .hist-arw{transform:rotate(90deg)}.hist-lb{font-size:12.5px;color:var(--text)}.hist-sub{font-size:11.5px;color:var(--text-3)}.hist-n{margin-left:auto;flex:0 0 auto;font-size:11.5px;color:var(--text-3);font-variant-numeric:tabular-nums}.hist-y{padding:2px;border:1px solid var(--tile-border);border-radius:12px;background:var(--tile-bg)}.hist-y > summary .hist-lb{font-size:13px;font-weight:600}.hist-ms,.hist-ds,.hist-segs{
+  display:flex;flex-direction:column;gap:2px;
+  margin-left:12px;padding:2px 0 5px 10px;border-left:1px solid var(--line);
+}.hist-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:7px;padding:6px 2px 4px}.hist-tile{
+  display:flex;align-items:center;gap:8px;min-height:42px;padding:6px 9px;overflow:hidden;
+  border:1px solid var(--tile-border);border-radius:10px;background:var(--tile-bg);text-decoration:none;
+  transition:transform .16s var(--trans),border-color .16s var(--trans);
+}.hist-tile:hover{transform:translateY(-1px);border-color:var(--line)}.hist-tile:focus-visible{outline:2px solid var(--ring);outline-offset:1px}.hist-ico{
+  position:relative;display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+  width:20px;height:20px;border-radius:5px;background:var(--line);overflow:hidden;
+}.hist-ico img{display:block;width:16px;height:16px;border-radius:3px}.hist-ico.no-img::after{content:attr(data-l);font-size:10.5px;font-weight:600;color:var(--text-2)}.hist-name{
+  flex:1 1 auto;min-width:0;font-size:12.5px;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}.hist-time{flex:0 0 auto;font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums}.hist-more{grid-column:1/-1;padding:4px 2px;font-size:11.5px;color:var(--text-3)}.hist-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:38px 16px;text-align:center}.hist-empty[hidden]{display:none !important}.hist-empty .ic{width:26px;height:26px;color:var(--text-3)}.hist-empty-title{font-size:13px;color:var(--text)}.hist-empty-desc{margin:0;max-width:460px;font-size:11.5px;line-height:1.7;color:var(--text-3)}
+
+@media(max-width:900px){.side-nav{flex:0 0 auto;margin:0;padding:0;border:0}.side-nav-item{width:32px;height:32px;padding:0;justify-content:center;gap:0}.side-nav-item .sn-txt,.side-nav-item .sn-n{display:none}.hist-scroll{max-height:none}.hist-items{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.hist-name{font-size:12px}
+}
+
+/* ================= 减少动效偏好 ================= */
+@media(prefers-reduced-motion:reduce){body.side-col .sidebar,body.side-col.side-peek .sidebar{transition:none}.side-toggle .ic,#sideEdge::after,.hist-arw,.hist-tile,.hist-btn,.hist-tree summary,.side-nav-item{transition:none}body.zen-lay .zen-tiles,body.zen .zen-tiles{scroll-behavior:auto}
+}

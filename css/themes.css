@@ -1,0 +1,134 @@
+/* BinixOvO Tab · css/themes.css —— 职责：浅色 / 深色主题变量，以及自动反色（html[data-ink]）变量覆盖 ｜ 加载顺序：0（最先加载，保证变量先声明） */
+
+/* ---------- light theme (:root) ---------- */
+:root{
+  --font:-apple-system,BlinkMacSystemFont,'SF Pro Text','SF Pro Display','Helvetica Neue','Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+  /* 缓动曲线：与原版 style.css 根变量 --trans 同值 */
+  --trans:cubic-bezier(.25,1,.5,1);
+  --tile:92px;
+  --page-bg:#ffffff;
+  --text:#1d1d1f;
+  --text-2:#6e6e73;
+  --text-3:#9a9aa0;
+  --line:rgba(0,0,0,.075);
+  --glass:rgba(255,255,255,.62);
+  --glass-strong:rgba(255,255,255,.9);
+  --tile-bg:rgba(255,255,255,.6);
+  --tile-bg-hover:rgba(255,255,255,.92);
+  --tile-border:rgba(0,0,0,.055);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.05);
+  --shadow-md:0 10px 28px rgba(0,0,0,.12);
+  --scrim-color:255,255,255;
+  --scrim:.3;
+  /* 浮层底衬（V1.3.4 新增）：与 --scrim 解耦，不随遮罩强度变化，保证遮罩设 0 时浮层依旧可读 */
+  --panel-scrim:rgba(15,18,26,.34);
+  --accent:#0071e3;
+  --ring:rgba(0,113,227,.2);
+  color-scheme:light;
+
+  /* ---------- 搜索栏视觉变量（对标 Pro：胶囊 + 毛玻璃 + 淡紫发光） ----------
+   * 原版 style.css 直接写死「白字 + rgba(255,255,255,.15) 底」，只在其深色背景页面成立；
+   * 精简版有明暗主题与自动反色，故按同一几何量（52px / 26px / 18px / 22px / 32px / 18px / 14px）
+   * 拆成可主题化的颜色变量：几何量与原版一致，颜色随主题/反色切换。 */
+  --search-w:500px; /* 原版 style.css 根变量 --search-width:500px（聚焦时 scale(1.02) 渲染为 510px） */
+  --search-h:52px;
+  --search-r:26px;
+  --search-pad:18px;
+  --search-glow:#a5b4fc;
+  --search-glow-soft:rgba(165,180,252,.42);
+  /* 栏体底色：改为「不透明等效色」——即原 rgba(255,255,255,.60/.76/.90) 玻璃叠在主题页面底色上的合成结果。
+   * 引擎下拉面板不再有独立取值（旧 --drop-bg 已移除），与栏体共用 --search-bg：
+   * 两者取色完全一致、衔接无断层，且底色不透视壁纸。 */
+  --search-bg:#fdfdfe;
+  --search-bg-hover:#fefeff;
+  --search-bg-focus:#ffffff;
+  --search-bd:rgba(0,0,0,.06);
+  --search-bd-hover:rgba(0,0,0,.14);
+  --search-bd-focus:#7b8cf6;
+  --cap-bg:rgba(0,0,0,.05);
+  --cap-divide:rgba(0,0,0,.12);
+  --sbtn-bg:rgba(0,0,0,.05);
+  --sbtn-fg:#6e6e73;
+  /* 下拉面板底色：不再单独定义更透明的取值，统一复用栏体 --search-bg（见 layout.css .engine-menu） */
+  --drop-bd:rgba(0,0,0,.07);
+  --eng-bd:rgba(0,0,0,.05);
+  /* 下拉分组标题：原版用 color-mix(--search-glow, #fff) 做发光文字，浅底上对比度不足，
+   * 本版改为同色相的深一档（#4a4f8a 对白底 ≈7.5:1），保留紫调观感同时满足 WCAG AA */
+  --eng-title:#4a4f8a;
+  /* 搜索建议面板（单列文本行）字色体系：--ink 为正文字色、--ink-2 为极轻历史圆点色、
+   * --sug-hover 为行 hover/键盘高亮底色（透明度 ≤6%，只做极浅底变化） */
+  --ink:#1d1d1f;--ink-2:#6e6e73;--sug-hover:rgba(0,0,0,.04);
+}
+
+/* ---------- dark theme ---------- */
+html[data-theme='dark']{
+  --page-bg:#0b0b0d;
+  --text:#f5f5f7;
+  --text-2:#a1a1a6;
+  --text-3:#7c7c82;
+  --line:rgba(255,255,255,.09);
+  --glass:rgba(26,26,30,.6);
+  --glass-strong:rgba(32,32,36,.92);
+  --tile-bg:rgba(255,255,255,.065);
+  --tile-bg-hover:rgba(255,255,255,.13);
+  --tile-border:rgba(255,255,255,.075);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.35),0 6px 20px rgba(0,0,0,.3);
+  --shadow-md:0 14px 34px rgba(0,0,0,.45);
+  --scrim-color:0,0,0;
+  --accent:#0a84ff;
+  --ring:rgba(10,132,255,.28);
+  color-scheme:dark;
+
+  /* 搜索栏：深底浅字（与原版 style.css 默认观感一致：深色玻璃 + 淡紫 --search-glow 发光） */
+  --search-glow:#a5b4fc;
+  --search-glow-soft:rgba(165,180,252,.45);
+  /* 深色：不透明等效色（原 rgba(255,255,255,.10/.16/.20) 叠在 #0b0b0d 上的结果），栏体与面板共用 */
+  --search-bg:#232325;
+  --search-bg-hover:#323234;
+  --search-bg-focus:#3c3c3d;
+  --search-bd:rgba(255,255,255,.10);
+  --search-bd-hover:rgba(255,255,255,.30);
+  --search-bd-focus:#a5b4fc;
+  --cap-bg:rgba(255,255,255,.12);
+  --cap-divide:rgba(255,255,255,.20);
+  --sbtn-bg:rgba(255,255,255,.10);
+  --sbtn-fg:rgba(255,255,255,.70);
+  --drop-bd:rgba(255,255,255,.12);
+  --eng-bd:rgba(255,255,255,.08);
+  --eng-title:#cfd4f5;
+  --ink:#f5f5f7;--ink-2:#a1a1a6;--sug-hover:rgba(255,255,255,.06);
+}
+
+/* ---------- auto ink: 按背景明暗自动反色 ---------- */
+:root[data-ink='light']{
+  --text:#f5f5f7;--text-2:#c9c9cf;--text-3:#a3a3a9;--line:rgba(255,255,255,.12);
+  --glass:rgba(24,24,28,.56);--glass-strong:rgba(32,32,36,.92);
+  --tile-bg:rgba(255,255,255,.12);--tile-bg-hover:rgba(255,255,255,.2);--tile-border:rgba(255,255,255,.16);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.35),0 6px 20px rgba(0,0,0,.32);
+  --shadow-md:0 14px 34px rgba(0,0,0,.45);
+  --accent:#0a84ff;--ring:rgba(10,132,255,.3);
+  /* 反色·深底浅字：搜索栏跟随深色观感（不透明深底 + 淡紫发光） */
+  --search-glow:#a5b4fc;--search-glow-soft:rgba(165,180,252,.45);
+  --search-bg:#303034;--search-bg-hover:#3e3e42;--search-bg-focus:#48484b;
+  --search-bd:rgba(255,255,255,.14);--search-bd-hover:rgba(255,255,255,.32);--search-bd-focus:#a5b4fc;
+  --cap-bg:rgba(255,255,255,.14);--cap-divide:rgba(255,255,255,.22);
+  --sbtn-bg:rgba(255,255,255,.12);--sbtn-fg:rgba(255,255,255,.72);
+  --drop-bd:rgba(255,255,255,.14);--eng-bd:rgba(255,255,255,.10);--eng-title:#cfd4f5;
+  --ink:#f5f5f7;--ink-2:#c9c9cf;--sug-hover:rgba(255,255,255,.06);
+}
+:root[data-ink='dark']{
+  --text:#1d1d1f;--text-2:#5f5f66;--text-3:#8a8a90;--line:rgba(0,0,0,.08);
+  --glass:rgba(255,255,255,.66);--glass-strong:rgba(255,255,255,.93);
+  --tile-bg:rgba(255,255,255,.62);--tile-bg-hover:rgba(255,255,255,.94);--tile-border:rgba(0,0,0,.05);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.06);
+  --shadow-md:0 10px 28px rgba(0,0,0,.14);
+  --accent:#0071e3;--ring:rgba(0,113,227,.2);
+  /* 反色·浅底深字：搜索栏跟随浅色观感（不透明浅底 + 深紫描边强调） */
+  --search-glow:#a5b4fc;--search-glow-soft:rgba(165,180,252,.42);
+  --search-bg:#fdfdfe;--search-bg-hover:#fefeff;--search-bg-focus:#ffffff;
+  --search-bd:rgba(0,0,0,.08);--search-bd-hover:rgba(0,0,0,.16);--search-bd-focus:#7b8cf6;
+  --cap-bg:rgba(0,0,0,.06);--cap-divide:rgba(0,0,0,.12);
+  --sbtn-bg:rgba(0,0,0,.06);--sbtn-fg:#5f5f66;
+  --drop-bd:rgba(0,0,0,.10);--eng-bd:rgba(0,0,0,.06);--eng-title:#4a4f8a;
+  --ink:#1d1d1f;--ink-2:#5f5f66;--sug-hover:rgba(0,0,0,.04);
+}

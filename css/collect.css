@@ -1,0 +1,119 @@
+/* BinixOvO Tab · css/collect.css —— V1.2.0 左侧栏收纳管理
+ * 原则：只新增节点样式，不覆盖既有 .cat / .cat-more / .cat-batch / .cat-subs 规则；
+ *      需要叠加的差异一律用新增类名（.is-child/.is-locked/.cb-more/.dragging-batch/.drop-*），
+ *      保证回退到 V1.1.0 时删掉本文件即可完全复原。 */
+
+/* ============ 回收站入口（V1.3.3 起移入「分类」标题行右侧 .cat-head-ops，与 #catImport/#catAdd 并排）
+ * 尺寸交给 .cat-add（20×20）统一约束，这里只补徽标定位与悬浮反馈 */
+.coll-trash{
+  position:relative;flex:0 0 auto;display:grid;place-items:center;
+  color:var(--text-3);transition:background .16s,color .16s;
+}
+.coll-trash:hover{background:var(--tile-bg-hover);color:var(--text)}
+.coll-trash:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.coll-trash .ic{width:13px;height:13px}
+.coll-trash-n{
+  position:absolute;top:-3px;right:-3px;
+  min-width:12px;height:12px;padding:0 3px;border-radius:6px;
+  background:var(--accent);color:#fff;font-style:normal;
+  font-size:8.5px;line-height:12px;text-align:center;font-variant-numeric:tabular-nums;
+}
+
+/* ============ 分类行新增标识（星标 / 锁定 / 待处理 / 归档 / 置顶 / 备注） ============ */
+.coll-badge{
+  display:inline-flex;align-items:center;gap:2px;flex:0 0 auto;margin-left:2px;
+}
+.coll-badge .ic{width:11px;height:11px;color:var(--text-3)}
+.coll-badge .b-star{color:#f2b84b}
+.coll-badge .b-lock{color:var(--text-2)}
+.coll-badge .b-todo{color:#5ac8e8}
+.coll-badge .b-arch{color:var(--text-3);opacity:.75}
+.coll-badge .b-pin{color:var(--accent)}
+.coll-badge .b-note{color:var(--text-3);opacity:.7}
+.coll-badge .b-dot{width:4px;height:4px;border-radius:50%;background:currentColor}
+
+/* 置顶项：左侧 2px 强调条 + 名称加粗，无需依赖排序即可辨认 */
+.cat.is-pin{position:relative}
+.cat.is-pin::before{
+  content:'';position:absolute;left:4px;top:50%;transform:translateY(-50%);
+  width:2px;height:14px;border-radius:2px;background:var(--accent);opacity:.85;
+}
+/* 分组子项：一层缩进（层级只影响展示，不改数据里的扁平顺序） */
+.cat.is-child{padding-left:22px}
+.cat.is-child .cat-name{font-size:12.5px}
+/* 锁定项：名称降权 + 锁形提示 */
+.cat.is-locked .cat-name{color:var(--text-2)}
+.cat.is-locked .cat-count{opacity:.7}
+
+/* ============ 批次子项新增：更多按钮 / 锁定 / 拖拽态 / 空提示 ============ */
+.cat-batch{position:relative}
+.cat-batch .cat-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-batch .cb-more{
+  display:none;width:17px;height:17px;flex:0 0 auto;place-items:center;
+  border-radius:5px;color:var(--text-3);
+}
+.cat-batch .cb-more .ic{width:12px;height:12px;fill:currentColor;stroke:none}
+.cat-batch:hover .cb-more{display:grid}
+.cat-batch .cb-more:hover{background:var(--line);color:var(--text)}
+.cat-batch.is-locked .cat-name{color:var(--text-2)}
+.cat-batch.dragging-batch{opacity:.45}
+.cat-batch.drop-hover{
+  background:color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--accent) 42%, transparent);
+  color:var(--text);font-weight:600;
+}
+.cat-batch.drop-pos-before{box-shadow:inset 0 2px 0 var(--accent)}
+.cat-batch.drop-pos-after{box-shadow:inset 0 -2px 0 var(--accent)}
+.cat-batch-empty{
+  margin:1px 0 3px 12px;padding:5px 10px 5px 22px;
+  font-size:11.5px;color:var(--text-3);
+}
+
+/* 非法落点：整块侧栏给一层红色描边，并配合 toast 说明原因 */
+#cats.drop-invalid{box-shadow:inset 0 0 0 1px rgba(255,69,58,.55);border-radius:10px}
+#cats.drop-invalid .cat.drop-hover,
+#cats.drop-invalid .cat-batch.drop-hover{
+  background:rgba(255,69,58,.12);
+  box-shadow:inset 0 0 0 1px rgba(255,69,58,.5);
+}
+
+/* ============ 拖拽升降级：落点高亮 / 非法落点（V1.2.0） ============ */
+/* 拖起中的批次：半透明并加虚线，明确「正在被拖出」 */
+.cat-batch.dragging-cat{opacity:.45;outline:1px dashed var(--accent);outline-offset:-1px}
+/* 合法落点：批次整行高亮为可接收（磁贴拖入 / 分类降级 / 批次换位共用） */
+.cat-batch.drop-batch{
+  background:color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--accent) 48%, transparent);
+  color:var(--text);font-weight:600;
+}
+.cat-batch.drop-batch .cb-dot{background:var(--accent)}
+/* 非法落点：批次行红色描边 + 禁止光标，配合 toast 说明原因 */
+.cat-batch.drop-bad{
+  background:rgba(255,69,58,.12);
+  box-shadow:inset 0 0 0 1px rgba(255,69,58,.55);
+  cursor:not-allowed;
+}
+/* 批次拖到分类区域：被指向的分类行显示「升级到此位置」的蓝色描边 */
+.cat.drop-upgrade{
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+  background:color-mix(in srgb, var(--accent) 10%, transparent);
+}
+/* 侧栏空白 / 「全部」区域：整块侧栏描边，表示松开即升级为顶级分类 */
+#cats.drop-upgrade{
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius:10px;
+}
+#cats.drop-bad{box-shadow:inset 0 0 0 1px rgba(255,69,58,.5);border-radius:10px}
+
+/* ============ 回收站菜单里的条目（复用 .ctx-item，只补计数样式） ============ */
+.ctx-item .ci-n{color:var(--text-3);font-size:10.5px;font-variant-numeric:tabular-nums}
+.ctx-sep{height:1px;margin:4px 6px;background:var(--line)}
+
+/* ============ 窄屏：分类行徽标隐藏，保持 V1.1.0 的横排顶栏布局不变 ============ */
+@media (max-width:900px){
+  .coll-badge{display:none}
+  .cat.is-child{padding-left:10px}
+}
+@media (prefers-reduced-motion:reduce){
+  .coll-trash{transition:none}
+}

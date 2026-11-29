@@ -1,0 +1,69 @@
+/* BinixOvO Tab · css/v133.css —— V1.3.3「分类」标题行右侧操作组（V1.3.5 起为 4 个图标按钮并排）
+ * 背景：V1.3.2 以前回收站位于侧栏顶部收纳条 .coll-bar 内；本版删除时间范围选择器与「全部还原」后，
+ *       整条 .coll-bar 一并移除，回收站移入 .cat-head-ops，与 #catImport / #catAdd 并排，并新增
+ *       #restoreClosed / #restoreClosedAll 两个「恢复关闭的网页」按钮。
+ * V1.3.5：按用户要求移除 #restoreClosedAll（「恢复全部最近关闭的网页」），本文件同步删除其全部
+ *         样式规则，仅保留 #restoreClosed 单次恢复按钮的交互反馈。
+ * 原则：只做尺寸收紧、间距与状态反馈的叠加，不改 .cat-head 的 space-between 与既有 .cat-add 语义；
+ *       所有选择器限定在 .cat-head-ops 作用域内，删除本文件即可完全回到 V1.3.2 的样式表现。
+ * 尺寸核算（侧栏内容宽 - .cat-head 左右内边距 10px*2 = 可用宽）：
+ *       4 个按钮 4×20px + 3 个间距 3×2px = 86px，「分类」标签约 24px，标题行总需约 116px，
+ *       侧栏可用宽（含内边距前）≥ 156px，实际渲染见 v133 实测记录，均无换行、无横向溢出。 */
+
+/* ---- 操作组：禁止换行，宽度不足时只压缩自身不撑破标题行 ---- */
+.cat-head > .cat-head-ops{
+  display:flex;
+  flex-wrap:nowrap;
+  align-items:center;
+  gap:2px;
+  flex:0 0 auto;
+  min-width:0;
+}
+.cat-head{gap:6px}
+.cat-head > span:first-child{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---- 组内按钮：统一 20×20 图标按钮，不参与弹性伸缩 ---- */
+.cat-head-ops > .cat-add{
+  flex:0 0 auto;
+  width:20px;
+  height:20px;
+  border-radius:6px;
+}
+.cat-head-ops > .cat-add .ic{width:13px;height:13px}
+
+/* ---- 恢复按钮：与既有线框图标同一套交互反馈（hover 底色 / 按下微缩 / 键盘焦点环） ---- */
+#restoreClosed .ic{transition:transform .18s var(--trans)}
+
+#restoreClosed:hover .ic{transform:translateY(-1px)}
+
+#restoreClosed:active .ic{transform:translateY(0) scale(.92)}
+
+#restoreClosed:focus-visible,
+.cat-head-ops > .cat-add:focus-visible{
+  outline:2px solid var(--accent);
+  outline-offset:1px;
+}
+
+/* ---- 回收站徽标：移入标题行后位置略微内收，避免贴到侧栏边缘被裁切 ---- */
+.cat-head-ops > .coll-trash{overflow:visible}
+.cat-head-ops > .coll-trash .coll-trash-n{
+  top:-4px;
+  right:-4px;
+}
+
+/* ---- 注：≤900px 时 .cat-head 按既有响应式规则整体隐藏（display:none），本组按钮不参与窄屏渲染，
+ *      因此无需额外收紧尺寸；宽度核算见文件头注释。 ---- */
+
+/* ---- 历史视图：日节点内「早上 / 中午 / 晚上」三个时段恒为展开态（V1.3.3 起不再二级折叠），
+ *      隐藏其折叠箭头并取消 hover 高亮，避免暗示还能收起；年 / 月 / 日节点仍保留箭头 ---- */
+.hist-tree .hist-s > summary{cursor:default}
+.hist-tree .hist-s > summary:hover{background:transparent}
+.hist-tree .hist-s > summary .hist-arw{opacity:0;visibility:hidden}
+.hist-tree .hist-s > .hist-items{margin-left:0}
+
+/* ---- 尊重「减少动效」偏好：只留颜色反馈，不做位移/缩放 ---- */
+@media (prefers-reduced-motion:reduce){
+  #restoreClosed .ic{transition:none}
+  #restoreClosed:hover .ic,
+  #restoreClosed:active .ic{transform:none}
+}
